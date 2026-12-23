@@ -38,6 +38,7 @@ Specific subsuites need additional services on top:
 | `mcp/test_legacy_instana_e2e.py` | self-contained: boots its own gateway under legacy Instana AutoTrace; set `LEGACY_INSTANA_E2E=1` to fail instead of skip | `LEGACY_INSTANA_E2E=1 uv run --extra observability --with "instana==3.11.1" pytest tests/live_gateway/mcp/test_legacy_instana_e2e.py` |
 | `mcp/test_instana_traceparent_e2e.py` | self-contained: boots its own gateway under Instana 3.12 or later AutoTrace and sends `traceparent` on the `/health` and `/gateways` routes and on streamable-HTTP MCP `initialize` and `tools/call`; set `INSTANA_TRACEPARENT_E2E=1` to fail instead of skip | `INSTANA_TRACEPARENT_E2E=1 uv run --extra observability --with "instana==3.15.0" pytest tests/live_gateway/mcp/test_instana_traceparent_e2e.py` |
 | `sso/` | Keycloak (jwks tests) and/or Entra ID (entra tests) | `docker compose --profile sso up -d` for Keycloak; `AZURE_*` env vars for Entra |
+| `sso/test_keycloak_api_audience_env_e2e.py` | self-contained: boots its own gateway and a loopback Keycloak stub | `pytest -o addopts="" tests/live_gateway/sso/test_keycloak_api_audience_env_e2e.py` |
 | `a2a/` | self-contained: each test boots its own gateway subprocess; needs the `observability` extra | `uv run --extra plugins --extra observability pytest tests/live_gateway/a2a/` |
 
 `tests/live_gateway/helpers/` holds shared fixtures used across these
