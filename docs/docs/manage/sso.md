@@ -1083,6 +1083,10 @@ curl -X PUT https://gateway.example.com/auth/sso/admin/providers/keycloak \
   }'
 ```
 
+For the built-in `keycloak` provider, you can set `SSO_KEYCLOAK_API_AUDIENCE=mcp-gateway` instead. The gateway then sets both fields at each start, and the variable takes precedence over the admin API.
+
+When you remove the variable, the stored values stay. To withdraw the trust, set `trusted_for_api_auth` to `false` through the admin API, or set `SSO_API_TOKEN_AUTH_ENABLED=false`.
+
 ### `api_audience` is mandatory
 
 When `trusted_for_api_auth=true`, `api_audience` **must** also be set — the request to enable it is rejected otherwise. ContextForge enforces that the token's `aud` claim equals this value before accepting it, which prevents a token issued for a different relying party of the same IdP from being replayed against this gateway (confused-deputy).

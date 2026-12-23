@@ -84,9 +84,9 @@ Seeded client settings (confidential, PKCE-required):
   the gateway can map Keycloak roles and groups for web UI users
 
 That last point matters: `trusted_for_api_auth`/`api_audience` (the gateway-side settings
-that decide whether an external Keycloak token is accepted as a bearer credential) have no
-env-var bootstrap -- they only exist as fields on the SSOProvider row, set once via the
-admin API. Run this after the gateway is healthy:
+that decide whether an external Keycloak token is accepted as a bearer credential) are fields
+on the SSOProvider row. Set `SSO_KEYCLOAK_API_AUDIENCE=mcp-gateway-api` before you start the
+gateway, or run this after the gateway is healthy:
 
 ```bash
 make compose-sso-seed-audience
@@ -536,6 +536,7 @@ SSO_KEYCLOAK_CLIENT_ID=mcp-gateway-prod
 | `SSO_KEYCLOAK_REALM` | Yes | `master` | Keycloak realm name |
 | `SSO_KEYCLOAK_CLIENT_ID` | Yes | - | OAuth client ID from Keycloak |
 | `SSO_KEYCLOAK_CLIENT_SECRET` | Yes | - | OAuth client secret from Keycloak |
+| `SSO_KEYCLOAK_API_AUDIENCE` | No | _unset_ | Accept Keycloak access tokens with this `aud` as API/MCP bearer credentials. Needs `SSO_API_TOKEN_AUTH_ENABLED=true` |
 | `SSO_KEYCLOAK_MAP_REALM_ROLES` | No | `true` | Include realm roles in user profile |
 | `SSO_KEYCLOAK_MAP_CLIENT_ROLES` | No | `false` | Include client-specific roles |
 | `SSO_KEYCLOAK_USERNAME_CLAIM` | No | `preferred_username` | JWT claim for username |
@@ -1251,9 +1252,11 @@ Keycloak does not include the client itself in `aud` by default. Add a mapper so
 ```bash
 # Enable the global M2M switch
 SSO_API_TOKEN_AUTH_ENABLED=true
+# Opt the provider in. Use the audience from the mapper in step 2
+SSO_KEYCLOAK_API_AUDIENCE=mcp-gateway
 ```
 
-Then opt this provider in via the provider API, setting `api_audience` to match the audience mapper from step 2:
+You can also opt the provider in through the provider API, without a restart:
 
 ```bash
 curl -X PUT https://gateway.yourcompany.com/auth/sso/admin/providers/keycloak \

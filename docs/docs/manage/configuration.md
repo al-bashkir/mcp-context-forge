@@ -693,6 +693,7 @@ For dual-era peers, use `auto` instead of `legacy` only when modern protocol neg
 | `SSO_KEYCLOAK_REALM`                | Keycloak realm name                              | `master`                   | string  |
 | `SSO_KEYCLOAK_CLIENT_ID`            | Keycloak client ID                               | (none)                     | string  |
 | `SSO_KEYCLOAK_CLIENT_SECRET`        | Keycloak client secret                           | (none)                     | string  |
+| `SSO_KEYCLOAK_API_AUDIENCE`         | Accept Keycloak access tokens with this `aud` as API/MCP bearer credentials. Needs `SSO_API_TOKEN_AUTH_ENABLED=true` | (none) | string |
 | `SSO_KEYCLOAK_MAP_REALM_ROLES`      | Map Keycloak realm roles to gateway teams        | `true`                     | bool    |
 | `SSO_KEYCLOAK_MAP_CLIENT_ROLES`     | Map Keycloak client roles to gateway RBAC        | `false`                    | bool    |
 | `SSO_KEYCLOAK_USERNAME_CLAIM`       | JWT claim for username                           | `preferred_username`       | string  |

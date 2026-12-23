@@ -497,6 +497,10 @@ class Settings(  # pylint: disable=too-many-ancestors
     sso_keycloak_realm: str = Field(default="master", description="Keycloak realm name")
     sso_keycloak_client_id: Optional[str] = Field(default=None, description="Keycloak client ID")
     sso_keycloak_client_secret: Optional[SecretStr] = Field(default=None, description="Keycloak client secret")
+    sso_keycloak_api_audience: Optional[str] = Field(
+        default=None,
+        description="Audience (aud claim) of the Keycloak access tokens to accept as API/MCP bearer credentials. Sets api_audience and trusted_for_api_auth of the keycloak provider at startup",
+    )
     sso_keycloak_map_realm_roles: bool = Field(default=True, description="Map Keycloak realm roles to gateway teams")
     sso_keycloak_map_client_roles: bool = Field(default=False, description="Map Keycloak client roles to gateway RBAC")
     sso_keycloak_role_mappings: Dict[str, str] = Field(default_factory=dict, description="Map Keycloak groups/roles to ContextForge roles (JSON: {group_or_role: role_name})")

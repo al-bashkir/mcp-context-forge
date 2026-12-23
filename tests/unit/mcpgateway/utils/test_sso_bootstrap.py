@@ -1320,6 +1320,87 @@ class TestBootstrapPreservesDBValues:
         assert merged_config["scope"] == "openid profile email groups offline_access"
 
 
+class TestKeycloakApiAudience:
+    """SSO_KEYCLOAK_API_AUDIENCE opts the keycloak provider in to API token authentication."""
+
+    @pytest.fixture
+    def start_gateway(self, test_db, monkeypatch):
+        """Return a function that runs the startup bootstrap and returns the stored keycloak provider."""
+        # First-Party
+        from mcpgateway.config import Settings
+        from mcpgateway.db import SSOProvider
+        from mcpgateway.utils.sso_bootstrap import bootstrap_sso_providers
+
+        endpoints = {
+            "authorization_url": "https://keycloak.example.com/auth",
+            "token_url": "https://keycloak.example.com/token",
+            "userinfo_url": "https://keycloak.example.com/userinfo",
+            "issuer": "https://keycloak.example.com/realms/main",
+            "jwks_uri": "https://keycloak.example.com/jwks",
+        }
+        monkeypatch.setattr("mcpgateway.utils.keycloak_discovery.discover_keycloak_endpoints_sync", lambda *_args, **_kwargs: dict(endpoints))
+        for name, value in {"SSO_ENABLED": "true", "SSO_KEYCLOAK_ENABLED": "true", "SSO_KEYCLOAK_BASE_URL": "https://keycloak.example.com", "SSO_KEYCLOAK_CLIENT_ID": "gateway"}.items():
+            monkeypatch.setenv(name, value)
+        test_db.query(SSOProvider).delete()
+        test_db.commit()
+
+        async def start(audience):
+            if audience is None:
+                monkeypatch.delenv("SSO_KEYCLOAK_API_AUDIENCE", raising=False)
+            else:
+                monkeypatch.setenv("SSO_KEYCLOAK_API_AUDIENCE", audience)
+            monkeypatch.setattr("mcpgateway.utils.sso_bootstrap.settings", Settings(_env_file=None))
+            with patch("mcpgateway.db.get_db", return_value=iter([test_db])):
+                await bootstrap_sso_providers()
+            return test_db.query(SSOProvider).filter_by(id="keycloak").one()
+
+        yield start
+        test_db.query(SSOProvider).delete()
+        test_db.commit()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("audience", ["contextforge-api", " contextforge-api "])
+    async def test_first_start_trusts_provider(self, start_gateway, audience):
+        """A new deployment accepts Keycloak access tokens without an admin API call."""
+        provider = await start_gateway(audience)
+
+        assert provider.trusted_for_api_auth is True
+        assert provider.api_audience == "contextforge-api"
+
+    @pytest.mark.asyncio
+    async def test_setting_applies_to_existing_provider(self, start_gateway):
+        """The setting reaches a provider that an earlier start created without trust."""
+        assert not (await start_gateway(None)).trusted_for_api_auth
+
+        provider = await start_gateway("contextforge-api")
+
+        assert provider.trusted_for_api_auth is True
+        assert provider.api_audience == "contextforge-api"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("audience", [None, "", "  "])
+    async def test_unset_never_trusts_provider(self, start_gateway, audience):
+        """Without an audience the provider stays closed for API tokens."""
+        provider = await start_gateway(audience)
+
+        assert not provider.trusted_for_api_auth
+        assert provider.api_audience is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("audience", [None, ""])
+    async def test_unset_keeps_admin_api_values(self, start_gateway, test_db, audience):
+        """Trust that an administrator set through the admin API survives a restart."""
+        provider = await start_gateway(None)
+        provider.trusted_for_api_auth = True
+        provider.api_audience = "set-by-admin"
+        test_db.commit()
+
+        provider = await start_gateway(audience)
+
+        assert provider.trusted_for_api_auth is True
+        assert provider.api_audience == "set-by-admin"
+
+
 def test_okta_non_dict_group_mapping_uses_empty(monkeypatch, caplog):
     """OKTA_GROUP_MAPPING with valid JSON but non-dict type should warn and use empty mapping."""
     # First-Party

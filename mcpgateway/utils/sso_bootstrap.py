@@ -263,6 +263,7 @@ def get_predefined_sso_providers() -> List[Dict]:
             )
 
             if endpoints:
+                api_audience = (getattr(settings, "sso_keycloak_api_audience", None) or "").strip()
                 providers.append(
                     {
                         "id": "keycloak",
@@ -294,6 +295,8 @@ def get_predefined_sso_providers() -> List[Dict]:
                             "default_role": getattr(settings, "sso_keycloak_default_role", None),
                             "resolve_team_scope_to_personal_team": getattr(settings, "sso_keycloak_resolve_team_scope_to_personal_team", False),
                         },
+                        # Absent keys keep the values that an administrator set through the admin API.
+                        **({"trusted_for_api_auth": True, "api_audience": api_audience} if api_audience else {}),
                     }
                 )
             else:
